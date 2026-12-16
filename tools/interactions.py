@@ -481,12 +481,43 @@ JS_TEMPLATE = """
   (function () {
     var fondale = document.createElement("div");
     fondale.id = "mm-fondale";
-    document.body.appendChild(fondale);
+
+    // Il fondale va messo accanto all'intestazione, non in fondo al body. Il 14
+    // dicembre 2026 Menumal ha isolato il suo contenitore ("isolate"): da li'
+    // gli z-index di intestazione e tab non escono piu', e un fondale nel body
+    // finiva davanti a tutto invece che dietro. Nello stesso contenitore il
+    // confronto torna a valere, isolato o no.
+    var testata = document.querySelector('header[data-section="header"]');
+    ((testata && testata.parentElement) || document.body).appendChild(fondale);
+
+    // Se Menumal cambia ancora, meglio senza fascia che senza categorie: si
+    // chiede al browser cosa c'e' davvero sopra i comandi, e se e' il fondale
+    // lo si toglie.
+    function copre(elemento) {
+      if (!elemento) return false;
+      var r = elemento.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      var x = Math.min(r.left + r.width / 2, window.innerWidth - 1);
+      return document.elementFromPoint(x, r.top + r.height / 2) === fondale;
+    }
+    var attesa = null;
+    function controlla() {
+      fondale.style.display = "";
+      fondale.style.pointerEvents = "auto";
+      var davanti = copre(document.getElementById("logo")) ||
+                    copre(document.querySelector("#flag")) || copre(tabs[0]);
+      fondale.style.pointerEvents = "";
+      if (davanti) fondale.style.display = "none";
+    }
 
     function misura() {
       var barra = document.getElementById("tabsMenu");
       var basso = barra ? barra.getBoundingClientRect().bottom : 70;
       fondale.style.height = Math.round(basso) + "px";
+      // Non subito: il tema anima anche lo z-index, e nei primi istanti
+      // l'intestazione sta ancora sotto il fondale.
+      clearTimeout(attesa);
+      attesa = setTimeout(controlla, 1000);
     }
 
     misura();

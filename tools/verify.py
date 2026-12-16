@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from coverage import missing_icons
+from extract import risorse_remote
 
 
 def check(path):
@@ -19,9 +20,7 @@ def check(path):
 
     # 1. Il menu deve essere davvero autonomo: qualunque risorsa remota
     #    diventerebbe un buco nella pagina appena manca la rete.
-    remote = len(re.findall(r'\bsrc="https?://', doc))
-    remote += len(re.findall(r'url\(\s*["\']?https?://', doc))
-    remote += len(re.findall(r'<link[^>]+href="https?://', doc))
+    remote = risorse_remote(doc)
     if remote:
         problems.append("%d risorse esterne non incorporate" % remote)
 
