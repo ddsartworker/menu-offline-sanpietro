@@ -1,8 +1,8 @@
 name: Snapshot menu
 
 # Il menu cambia piu' volte al giorno (piatti del giorno, vini esauriti), quindi
-# si controlla ogni 15 minuti. Se il contenuto non e' cambiato non si pubblica
-# nulla e il tablet non scarica nulla: girare spesso non costa banda al locale.
+# si controlla ogni 15 minuti. Se il contenuto non e' cambiato si rinnova
+# solo la data e il tablet non scarica nulla: girare spesso non costa banda.
 #
 # I minuti sono sfalsati e non a inizio quarto d'ora: le esecuzioni programmate
 # di GitHub sono piu' spesso in ritardo negli istanti di punta.

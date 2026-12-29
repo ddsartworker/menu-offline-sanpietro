@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Pubblica lo snapshot sul branch `pages`, ma solo se il menu e' cambiato.
+# Pubblica lo snapshot sul branch `pages`. Se il menu e' identico cambia solo la
+# data in version.json: il tablet confronta lo sha, quindi non riscarica niente,
+# ma il pulsante in sala e la guardia sanno che il controllo c'e' stato. Il 29
+# dicembre 2026 un menu giusto risultava "di 4 ore fa" ed e' sembrato fermo.
 #
-# Il branch viene ricreato da zero a ogni pubblicazione e forzato: la storia non
-# si accumula, quindi il repo resta piccolo anche pubblicando 1,5 MB al giorno
-# per anni. E se il menu non e' cambiato non si pubblica nulla, cosi' il tablet
-# non scarica nulla.
 set -euo pipefail
 
 DIST="${OUT_DIR:-dist}"
@@ -15,17 +14,21 @@ BOT_NAME="menu-bot"
 BOT_MAIL="menu-bot@users.noreply.github.com"
 
 # checkout e' shallow e non porta gli altri branch; al primo giro `pages` non
-# esiste ancora, quindi l'errore va ignorato.
-git fetch --depth=1 origin pages:refs/remotes/origin/pages 2>/dev/null || true
+# esiste ancora, quindi l'errore va ignorato. Il `+` serve: con --depth=1 le
+# storie non si toccano e git rifiuta l'aggiornamento come non-fast-forward, per
+# cui il ciclo si confrontava per ore con la versione di quando era partito.
+git fetch --depth=1 origin +pages:refs/remotes/origin/pages 2>/dev/null || true
 
 new_sha=$(jq -r .sha256 "$DIST/version.json")
 old_sha=$(git show refs/remotes/origin/pages:version.json 2>/dev/null | jq -r .sha256 || echo "")
 
 if [ "$new_sha" = "$old_sha" ]; then
-  echo "Menu invariato ($(echo "$new_sha" | cut -c1-12)...), niente da pubblicare."
-  exit 0
+  echo "Menu invariato (${new_sha:0:12}...), si rinnova solo la data del controllo."
+  messaggio="Menu controllato, invariato"
+else
+  echo "Menu cambiato: ${old_sha:0:12}${old_sha:+...} -> ${new_sha:0:12}..."
+  messaggio="Menu aggiornato"
 fi
-echo "Menu cambiato: ${old_sha:0:12}${old_sha:+...} -> ${new_sha:0:12}..."
 
 cd "$DIST"
 touch .nojekyll
@@ -50,7 +53,7 @@ if git fetch -q --depth=1 "$REMOTE" pages 2>/dev/null; then
   git add -A
 fi
 
-git commit -q -m "Menu aggiornato $(date -u '+%F %H:%M') UTC"
+git commit -q -m "$messaggio $(date -u '+%F %H:%M') UTC"
 
 # Due catture ravvicinate possono pubblicare quasi insieme e la seconda si
 # vedrebbe respingere il push. Invece di perdere lo snapshot si ricalca il
@@ -64,7 +67,7 @@ if ! git push -q "$REMOTE" pages 2>/dev/null; then
     echo "l'altra pubblicazione ha gia' portato lo stesso menu, niente da fare"
     exit 0
   fi
-  git commit -q -m "Menu aggiornato $(date -u '+%F %H:%M') UTC"
+  git commit -q -m "$messaggio $(date -u '+%F %H:%M') UTC"
   git push -q "$REMOTE" pages
 fi
 

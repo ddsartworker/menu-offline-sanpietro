@@ -111,7 +111,7 @@ node tools/anchors.mjs "$work/anchors.json" || echo "    ancore non scoperte, si
 # ancora con i chip e i vini di adesso. Il 30 ottobre 2026 un menu uscito con
 # le ancore vuote ha lasciato fermi i chip dei vini per cinque ore.
 pubblicato=""
-if git fetch -q --depth=1 origin pages:refs/remotes/origin/pages 2>/dev/null &&
+if git fetch -q --depth=1 origin +pages:refs/remotes/origin/pages 2>/dev/null &&
    git show refs/remotes/origin/pages:menu.html > "$work/pubblicato.html" 2>/dev/null; then
   pubblicato="$work/pubblicato.html"
   python3 tools/memoria_ancore.py "$work/anchors.json" "$work/icone.html" "$pubblicato" ||

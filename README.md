@@ -27,8 +27,9 @@ bianca. Il livello di cache va costruito fuori dalla pagina.
    aspetta che Firestore consegni i dati e salva uno snapshot autoconsistente —
    CSS, font e immagini incorporati, **zero richieste esterne**.
 2. Lo snapshot viene ripulito dei font inutilizzati e pubblicato su GitHub Pages
-   insieme a un `version.json` con il suo hash. Se il menu non è cambiato, non
-   si pubblica nulla.
+   insieme a un `version.json` con il suo hash e la data dell'ultimo controllo.
+   Se il menu non è cambiato si rinnova solo la data, e il tablet non scarica
+   nulla. Ogni ciclo di cattura, finendo, avvia da solo il successivo.
 3. **L'app sul tablet** mostra sempre la copia locale. Ogni quarto d'ora, a ogni
    apertura e a ogni pressione del pulsante in sala scarica `version.json`
    (200 byte) e, solo se l'hash è cambiato, il nuovo snapshot.
@@ -225,7 +226,7 @@ tools/slim.py          rimozione font inutilizzati, con rete di sicurezza
 tools/icons.py         reintegra le regole icone, sostituisce i glifi mancanti
 tools/coverage.py      legge la cmap dei font: quali glifi ci sono davvero
 tools/verify.py        controllo finale sul file che va sul tablet
-tools/eta.sh           da quanto non cambia il menu che il tablet vede davvero
+tools/eta.sh           da quanto non si ricontrolla il menu che il tablet vede
 tools/guardia.sh       la sentinella: apre una segnalazione sola, e la richiude
 tools/strumenti.sh     prova le versioni nuove, le adotta solo se reggono
 package.json .nvmrc    versioni fissate degli strumenti di cattura

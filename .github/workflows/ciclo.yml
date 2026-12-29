@@ -5,8 +5,9 @@ name: Ciclo menu
 # arrivare a sei ore. Quindi invece di chiedere tante partenze se ne chiede una
 # ogni quattro ore e la si tiene accesa, catturando il menu ogni quarto d'ora.
 #
-# Le partenze sono piu' frequenti della durata del ciclo di proposito: se GitHub
-# ritarda di un'ora, la successiva copre comunque il buco.
+# Nemmeno quelle pero' arrivano puntuali: a dicembre 2026 fra un ciclo e l'altro
+# restavano buchi fino a sette ore. Quindi ogni ciclo, finendo, avvia da solo il
+# successivo. Il cron resta come riserva, per riaccendere la catena se si spezza.
 #
 # La logica sta in tools/ciclo.sh, cosi' una correzione non richiede di
 # modificare un file di workflow.
@@ -14,13 +15,20 @@ on:
   schedule:
     - cron: "5 */4 * * *"
   workflow_dispatch:
+    inputs:
+      durata:
+        description: "Secondi di attivita' (60 = un giro solo, per collaudo)"
+        default: "19200"
 
 permissions:
   contents: write
+  actions: write      # per avviare il ciclo successivo
 
 concurrency:
   group: ciclo-menu
-  cancel-in-progress: true
+  # Chi arriva mentre un ciclo gira aspetta il suo turno: ne resta in coda al
+  # massimo uno, quindi le partenze non si accumulano.
+  cancel-in-progress: false
 
 jobs:
   ciclo:
@@ -42,4 +50,20 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
           GITHUB_TOKEN: ${{ github.token }}
+          DURATA: ${{ inputs.durata || '19200' }}
         run: bash tools/ciclo.sh
+
+      # Annullandolo a mano la catena si ferma davvero. Se invece qualcosa e'
+      # fallito si aspetta un quarto d'ora, per non ripartire a raffica.
+      - name: Avvia il ciclo successivo
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ESITO: ${{ job.status }}
+        run: |
+          [ "$ESITO" = "success" ] || sleep 900
+          for tentativo in 1 2 3; do
+            gh workflow run ciclo.yml --repo "$GITHUB_REPOSITORY" --ref main && exit 0
+            sleep 30
+          done
+          exit 1

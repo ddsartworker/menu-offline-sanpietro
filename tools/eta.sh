@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Stampa da quanti secondi non cambia il menu che il tablet vede davvero.
+# Stampa da quanti secondi il menu che il tablet vede non viene ricontrollato.
+# `updated` si rinnova a ogni cattura riuscita, anche se il menu e' identico.
 # In caso di dubbio non stampa niente: meglio nessuna risposta che una sbagliata.
 #
 # Si guarda il sito pubblicato, non il branch `pages`: fra i due c'e' la
@@ -27,7 +28,7 @@ quando=$(
 )
 
 if [ -z "${quando:-}" ]; then
-  git fetch -q --depth=1 origin pages:refs/remotes/origin/pages 2>/dev/null || true
+  git fetch -q --depth=1 origin +pages:refs/remotes/origin/pages 2>/dev/null || true
   quando=$(
     git show refs/remotes/origin/pages:version.json 2>/dev/null |
       jq -r '.updated // empty' 2>/dev/null

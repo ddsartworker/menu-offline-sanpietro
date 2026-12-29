@@ -49,7 +49,7 @@ corpo=$(mktemp -t guardia-XXXXXX)
 trap 'rm -f "$corpo"' EXIT
 
 cat > "$corpo" <<EOF
-Il menu pubblicato non cambia da **${ore}h ${minuti}m**. Il tablet in sala non e'
+Il menu pubblicato non viene ricontrollato da **${ore}h ${minuti}m**. Il tablet in sala non e'
 in pagina bianca - mostra l'ultima copia scaricata - ma quella copia sta
 invecchiando, e chi ordina legge prezzi e piatti vecchi.
 
